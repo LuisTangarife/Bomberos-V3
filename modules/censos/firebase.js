@@ -1,3 +1,4 @@
+import { claveContador, formatoConsecutivo } from "../../shared/consecutivo.js";
 /* =========================================================
    FIREBASE - CENSOS
 
@@ -29,7 +30,7 @@ import {
 
 export async function generarConsecutivoCenso() {
 
-    const contadorRef = doc(db, "contadores", "censos");
+    const contadorRef = doc(db, "contadores", claveContador("censos"));
 
     return await runTransaction(db, async (transaction) => {
 
@@ -44,7 +45,7 @@ export async function generarConsecutivoCenso() {
 
         transaction.set(contadorRef, { ultimo }, { merge: true });
 
-        return `CEN-${String(ultimo).padStart(5, "0")}`;
+        return formatoConsecutivo("CEN", ultimo);
 
     });
 
