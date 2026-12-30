@@ -1,3 +1,4 @@
+import { claveContador, formatoConsecutivo } from "../../shared/consecutivo.js";
 /* ========================================================================
    PERSISTENCIA.JS
    Sistema de Inspecciones — CRUD, caché y sincronización remota
@@ -57,7 +58,7 @@ function generarSiguienteConsecutivo() {
     let ultimo = 0;
 
     try {
-        ultimo = Number(localStorage.getItem(APP.STORAGE_KEY_CONSECUTIVO)) || 0;
+        ultimo = Number(localStorage.getItem(claveContador(APP.STORAGE_KEY_CONSECUTIVO))) || 0;
     } catch (error) {
         console.error("No se pudo leer el consecutivo de inspecciones", error);
     }
@@ -65,12 +66,12 @@ function generarSiguienteConsecutivo() {
     ultimo++;
 
     try {
-        localStorage.setItem(APP.STORAGE_KEY_CONSECUTIVO, String(ultimo));
+        localStorage.setItem(claveContador(APP.STORAGE_KEY_CONSECUTIVO), String(ultimo));
     } catch (error) {
         console.error("No se pudo guardar el consecutivo de inspecciones", error);
     }
 
-    return `INS-${String(ultimo).padStart(5, "0")}`;
+    return formatoConsecutivo("INS", ultimo);
 
 }
 
