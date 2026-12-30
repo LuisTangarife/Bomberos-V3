@@ -1,3 +1,4 @@
+import { claveContador, formatoConsecutivo } from "../../shared/consecutivo.js";
 /* =========================================================
    FIREBASE - AYUDAS HUMANITARIAS
 
@@ -28,7 +29,7 @@ import {
 
 export async function generarConsecutivoAyuda() {
 
-    const contadorRef = doc(db, "contadores", "ayudas_humanitarias");
+    const contadorRef = doc(db, "contadores", claveContador("ayudas_humanitarias"));
 
     return await runTransaction(db, async (transaction) => {
 
@@ -43,7 +44,7 @@ export async function generarConsecutivoAyuda() {
 
         transaction.set(contadorRef, { ultimo }, { merge: true });
 
-        return `AYU-${String(ultimo).padStart(5, "0")}`;
+        return formatoConsecutivo("AYU", ultimo);
 
     });
 
