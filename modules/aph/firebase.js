@@ -1,3 +1,4 @@
+import { claveContador, formatoConsecutivo } from "../../shared/consecutivo.js";
 /* =========================================================
    FIREBASE - APH (Atención Prehospitalaria)
 
@@ -35,7 +36,7 @@ import {
 
 async function generarConsecutivo(nombreContador, prefijo) {
 
-    const contadorRef = doc(db, "contadores", nombreContador);
+    const contadorRef = doc(db, "contadores", claveContador(nombreContador));
 
     return await runTransaction(db, async (transaction) => {
 
@@ -50,7 +51,7 @@ async function generarConsecutivo(nombreContador, prefijo) {
 
         transaction.set(contadorRef, { ultimo }, { merge: true });
 
-        return `${prefijo}-${String(ultimo).padStart(5, "0")}`;
+        return formatoConsecutivo(prefijo, ultimo);
 
     });
 
