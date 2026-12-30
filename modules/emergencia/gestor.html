@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./gestor.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
 </head>
 <body>
 <div class="gestion-emergencias-page">
@@ -54,6 +55,8 @@
 <!-- STATS — cada tarjeta ahora trae su caja de icono; los ids que
      llena gestor.js (statTotal, statCriticas, statMes, statUbicadas)
      quedan intactos, solo cambiaron de contenedor -->
+<div id="rangoFechasGestor"></div>
+
 <section class="stats-grid">
     <div class="stat-card">
         <div class="stat-icon-box"><i class="fa-solid fa-fire"></i></div>
@@ -86,6 +89,7 @@
 </section>
 
 <section class="map-card">
+    <button type="button" id="btnCalor">Ver mapa de calor</button>
     <div id="mapaGestorEmergencias"></div>
     <div id="mapaMensaje" class="mapa-mensaje"></div>
 </section>

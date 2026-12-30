@@ -15,7 +15,10 @@
 ======================================================================== */
 
 import { listarEmergencias, eliminarEmergencia } from "./firebase.js";
-import { inicializarMapa, renderizarMapa } from "./mapas.js";
+import { inicializarMapa, renderizarMapa, alternarCalor } from "./mapas.js";
+import { montarRango, enRango } from "../../shared/rangoFechas.js";
+
+let rango = () => ({});
 import { actualizarClima } from "./clima.js";
 import { protegerPagina } from "../../shared/auth.js";
 
@@ -129,6 +132,12 @@ export async function inicializarGestor() {
     await protegerPagina();
 
     inicializarMapa();
+
+    rango = montarRango(document.getElementById("rangoFechasGestor"), actualizarVista);
+    document.getElementById("btnCalor").addEventListener("click", e => {
+        e.currentTarget.textContent = alternarCalor() ? "Ver puntos" : "Ver mapa de calor";
+        actualizarVista();
+    });
 
     cargarEmergencias();
 
@@ -259,6 +268,7 @@ function obtenerEmergenciasFiltradas() {
 
     return emergencias.filter(emergencia => {
 
+        if (!enRango(emergencia, rango())) return false;
         if (evento && emergencia.evento !== evento) return false;
 
         if (gravedad === "critica" && !esCritica(emergencia)) return false;

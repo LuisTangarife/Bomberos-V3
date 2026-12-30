@@ -22,6 +22,13 @@ const ZOOM_DEFECTO = 13;
 let mapa = null;
 let capaMarcadores = null;
 let indiceEmergencias = {};
+let capaCalor = null;
+let modoCalor = false;
+
+export function alternarCalor() {
+    modoCalor = !modoCalor && !!window.L?.heatLayer;
+    return modoCalor;
+}
 
 /**
  * Crea el mapa una sola vez. Si Leaflet todavía no ha cargado (script
@@ -89,10 +96,18 @@ export function renderizarMapa(emergencias) {
 
     capaMarcadores.clearLayers();
     indiceEmergencias = {};
+    if (capaCalor) { capaCalor.remove(); capaCalor = null; }
 
     const puntos = (emergencias || []).filter(tieneCoordenadasValidas);
 
-    puntos.forEach(emergencia => {
+    if (modoCalor) {
+        capaCalor = window.L.heatLayer(
+            puntos.map(p => [parseFloat(p.latitud), parseFloat(p.longitud), 1]),
+            { radius: 28, blur: 20, maxZoom: 14 }
+        ).addTo(mapa);
+    }
+
+    (modoCalor ? [] : puntos).forEach(emergencia => {
 
         indiceEmergencias[emergencia.id] = emergencia;
 
