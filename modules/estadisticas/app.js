@@ -16,6 +16,7 @@ import {
     analizarAPH,
     indiceRiesgoPorBarrio
 } from "./datos.js";
+import { montarRango, enRango, fechaRegistro } from "../../shared/rangoFechas.js";
 
 const COLORES = {
     primary: '#FF3B30', secondary: '#FF6A00', amber: '#FFB300',
@@ -34,6 +35,11 @@ function dibujar(idCanvas, config) {
     const canvas = document.getElementById(idCanvas);
     if (!canvas) return null;
     if (graficas[idCanvas]) graficas[idCanvas].destroy();
+    const lienzo = canvas.closest('.lienzo');
+    if (lienzo) {
+        lienzo.style.display = '';
+        if (lienzo.nextElementSibling?.classList.contains('vacio')) lienzo.nextElementSibling.remove();
+    }
     graficas[idCanvas] = new window.Chart(canvas, config);
     return graficas[idCanvas];
 }
@@ -46,7 +52,13 @@ function marcarVacio(idCanvas, mensaje) {
     if (!canvas) return;
     const contenedor = canvas.closest('.lienzo');
     if (contenedor) {
-        contenedor.outerHTML = `<div class="vacio">${mensaje}</div>`;
+        graficas[idCanvas]?.destroy();
+        delete graficas[idCanvas];
+        contenedor.style.display = 'none';
+        if (!contenedor.nextElementSibling?.classList.contains('vacio')) {
+            contenedor.insertAdjacentHTML('afterend', '<div class="vacio"></div>');
+        }
+        contenedor.nextElementSibling.innerHTML = mensaje;
     }
 }
 
@@ -110,23 +122,38 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     mostrarAvisoFuente(emergencias, inspecciones, censos, ayudas, atencionesAPH, errores);
 
-    const anE = analizarEmergencias(emergencias);
-    const anI = analizarInspecciones(inspecciones);
-    const anC = analizarCensos(censos);
-    const anA = analizarAyudas(ayudas);
-    const anAPH = analizarAPH(atencionesAPH, consentimientosAPH);
-    const serieEmergencias = serieMensual(emergencias, 'fecha');
-    const serieInspecciones = serieMensual(inspecciones, 'fecha');
-    const proyeccion = proyeccionLineal(serieEmergencias, 3);
-    const riesgoBarrios = indiceRiesgoPorBarrio(inspecciones);
+    const todo = { emergencias, inspecciones, censos, ayudas, atencionesAPH, consentimientosAPH };
 
-    renderVistaGeneral(anE, anI, anC, anA, anAPH, serieEmergencias, serieInspecciones);
-    renderVistaEmergencias(anE);
-    renderVistaAPH(anAPH);
-    renderVistaInspecciones(anI, riesgoBarrios);
-    renderVistaCensos(anC);
-    renderVistaAyudas(anA);
-    renderVistaPredictivo(serieEmergencias, proyeccion);
+    const caja = document.createElement('div');
+    const nota = document.createElement('small');
+    document.querySelector('.tabs-modulo').before(caja, nota);
+
+    const pintar = () => {
+        const r = rango();
+        const f = Object.fromEntries(Object.entries(todo).map(([k, v]) => [k, v.filter(x => enRango(x, r))]));
+        const sinFecha = Object.values(todo).flat().filter(x => !fechaRegistro(x)).length;
+        nota.textContent = 'La proyección y las reinspecciones vencidas usan todo el historial.' +
+            (sinFecha ? ` ${sinFecha} registro(s) sin fecha solo aparecen en "Todo el historial".` : '');
+
+        const anE = analizarEmergencias(f.emergencias);
+        const anI = analizarInspecciones(f.inspecciones);
+        anI.reinspeccionesVencidas = analizarInspecciones(todo.inspecciones).reinspeccionesVencidas;
+        const anC = analizarCensos(f.censos);
+        const anA = analizarAyudas(f.ayudas);
+        const anAPH = analizarAPH(f.atencionesAPH, f.consentimientosAPH);
+
+        renderVistaGeneral(anE, anI, anC, anA, anAPH, serieMensual(f.emergencias), serieMensual(f.inspecciones));
+        renderVistaEmergencias(anE);
+        renderVistaAPH(anAPH);
+        renderVistaInspecciones(anI, indiceRiesgoPorBarrio(f.inspecciones));
+        renderVistaCensos(anC);
+        renderVistaAyudas(anA);
+    };
+    const rango = montarRango(caja, pintar);
+    pintar();
+
+    const serie = serieMensual(todo.emergencias);
+    renderVistaPredictivo(serie, proyeccionLineal(serie, 3));
 
 });
 
@@ -271,18 +298,17 @@ function renderMapaGeneral(ubicaciones) {
     const contenedor = document.getElementById('mapaEmergencias');
     if (!contenedor) return;
 
-    if (!ubicaciones.length) {
-        contenedor.outerHTML = '<div class="vacio">Sin coordenadas registradas todavía — el mapa aparece en cuanto una emergencia se guarde con GPS.</div>';
-        return;
+    contenedor.style.display = ubicaciones.length ? '' : 'none';
+    window._capaEstadisticas?.clearLayers();
+    if (!ubicaciones.length) return;
+
+    let mapa = window._mapaEstadisticas;
+    if (!mapa) {
+        mapa = window._mapaEstadisticas = L.map('mapaEmergencias');
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap', maxZoom: 19
+        }).addTo(mapa);
     }
-
-    const mapa = window._mapaEstadisticas || L.map('mapaEmergencias');
-    window._mapaEstadisticas = mapa;
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap',
-        maxZoom: 19
-    }).addTo(mapa);
 
     const grupo = L.featureGroup();
 
@@ -299,6 +325,7 @@ function renderMapaGeneral(ubicaciones) {
     });
 
     grupo.addTo(mapa);
+    window._capaEstadisticas = grupo;
     mapa.fitBounds(grupo.getBounds(), { padding: [30, 30], maxZoom: 15 });
 
     setTimeout(() => mapa.invalidateSize(), 80);
